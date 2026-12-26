@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Waltajjii: voice party rooms</title>
+<meta name="claude:search" content="A demo voice party room site in Afaan Oromoo, similar to group voice chat apps. Visitors pick or create a room, take a seat in a circle, toggle a mic, chat and send emoji gifts. Voices and other people are simulated.">
+<style>
+:root{color-scheme:light;--bg:#eef3f2;--card:#fff;--ink:#12302f;--mute:#557371;--acc:#f5b800;--on:#12302f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d2423;--card:#163433;--ink:#eaf5f3;--mute:#9bbab7}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d2423;--card:#163433;--ink:#eaf5f3;--mute:#9bbab7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem}
+h1{font-size:2rem;margin:.5rem 0 0}p{color:var(--mute);margin:.3rem 0 1rem}
+button,input{font:inherit;border:0;border-radius:2rem;padding:.7rem 1rem;background:var(--card);color:var(--ink)}
+button{cursor:pointer}.go{background:var(--acc);color:var(--on);font-weight:700}
+:focus-visible{outline:3px solid var(--acc)}
+.room{display:block;width:100%;text-align:left;border-radius:1rem;margin-bottom:.6rem}
+.row{display:flex;gap:.5rem;margin:.6rem 0}.row input{flex:1;min-width:0}
+.circle{position:relative;aspect-ratio:1;max-width:21rem;margin:1rem auto}
+.seat{position:absolute;width:23%;aspect-ratio:1;border-radius:50%;padding:0;font-size:.8rem;transform:translate(-50%,-50%);overflow:hidden}
+.seat.talk{box-shadow:0 0 0 4px var(--acc)}
+.mid{position:absolute;inset:32%;display:grid;place-items:center;font-size:3rem}
+#log{height:9rem;overflow:auto;background:var(--card);border-radius:1rem;padding:.6rem;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+main{padding-bottom:5rem}
+#rooms{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+#rooms .room{aspect-ratio:1;margin:0;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,#1f7a70,#12302f);color:#fff}
+.card{background:var(--card);border-radius:1rem;padding:1rem;margin:.6rem 0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:.3rem;padding:.5rem .5rem calc(.5rem + env(safe-area-inset-bottom,0px));background:var(--bg)}
+nav button{flex:1;max-width:7rem;padding:.6rem .2rem;font-size:.85rem}
+.head{display:flex;gap:1rem;align-items:center}.head h1{margin:0;font-size:1.5rem}
+.ava{font-size:3rem;width:5rem;height:5rem;display:grid;place-items:center;border-radius:50%;background:var(--acc)}
+.stats,.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.3rem;text-align:center;padding:.8rem .4rem}
+.stats{font-size:.72rem}.stats b{display:block;font-size:1.3rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.two div{background:#12302f;color:#fff;border-radius:1rem;padding:1rem}.two b{display:block;font-size:1.5rem}
+.grid button{padding:.3rem 0;border-radius:.6rem;font-size:1.6rem}.grid span{display:block;font-size:.7rem}
+.menu button{display:block;width:100%;text-align:left}
+body{background:linear-gradient(170deg,color-mix(in srgb,#2fbf8f 30%,var(--bg)),var(--bg) 40%,color-mix(in srgb,#8b5cf6 22%,var(--bg))) fixed var(--bg)}
+h1{color:color-mix(in srgb,#0f9d7a 65%,var(--ink))}
+.go{background:linear-gradient(90deg,#f9d423,#ff9a3c);color:#12302f}
+#rooms .room:nth-child(3n+1){background:linear-gradient(160deg,#b4235a,#6d1b7b)}
+#rooms .room:nth-child(3n+2){background:linear-gradient(160deg,#0f766e,#1e3a8a)}
+#rooms .room:nth-child(3n){background:linear-gradient(160deg,#b45309,#7f1d1d)}
+.two div:first-child{background:linear-gradient(135deg,#854d0e,#14532d)}
+.two div:last-child{background:linear-gradient(135deg,#4c1d95,#1e3a8a)}
+.grid button:nth-child(4n+1){background:#ec489933}.grid button:nth-child(4n+2){background:#f5b80040}
+.grid button:nth-child(4n+3){background:#8b5cf633}.grid button:nth-child(4n){background:#10b98133}
+.ava{background:linear-gradient(135deg,#22c55e,#facc15,#ef4444)}
+</style>
+</head>
+<body>
+<main>
+<section id="login">
+<h1>Waltajjii</h1>
+<p>Enter your phone number to sign in.</p>
+<form class="row" id="phoneForm"><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0912345678" aria-label="Phone number" required><button class="go">Send code</button></form>
+<form class="row" id="codeForm" hidden><input id="code" inputmode="numeric" placeholder="4-digit code" aria-label="Code" required><button class="go">Sign in</button></form>
+<p id="note" role="status"></p>
+</section>
+<section id="home" hidden>
+<h1>Waltajjii</h1>
+<p><span id="land"></span> (Demo)</p>
+<div class="row"><button data-c="live" class="go">Live</button><button data-c="party">Party</button><button data-c="call">Call</button></div>
+<div id="calls" hidden><div class="card">Only mutual friends can call each other.</div><div class="card">Caaltuu <button id="call">📞 Call</button></div></div>
+<div id="rooms"></div>
+<form class="row" id="make"><input id="rname" placeholder="New room name" aria-label="New room name" required><button class="go">Create</button></form>
+</section>
+<section id="shorts" hidden>
+<h1>Shorts</h1>
+<div class="card"><p>Short videos will appear here. (Sample)</p><button id="like">🤍 0</button></div>
+</section>
+<section id="msgs" hidden>
+<h1>Messages</h1>
+<div class="card">📢 Notice: Welcome to Waltajjii!</div>
+<div class="card">Caaltuu: How are you?</div>
+</section>
+<section id="me" hidden>
+<div class="head"><div class="ava">🦁</div><div><h1>Your Name</h1>ID: 1000001<br><small>Lv.3, <span id="pland"></span></small></div></div>
+<div class="card stats"><div><b>1</b>Friends</div><div><b>5</b>Followers</div><div><b>2</b>Following</div><div><b>5</b>Visitors</div></div>
+<div class="two"><div>🪙 Coins<b>200</b></div><div>💎 Diamonds<b>9,328</b></div></div>
+<div class="card">👑 VIP membership</div>
+<div class="card grid"><button>🎁<span>Rewards</span></button><button>🏆<span>Ranking</span></button><button>🛍️<span>Shop</span></button><button>🎮<span>Games</span></button><button>🛡️<span>Guardian</span></button><button>🎙️<span>Live data</span></button><button>🔒<span>Safety</span></button><button>🤝<span>Invite</span></button></div>
+<div class="card menu"><button>🎮 Gamer bonus</button><button>⭐ Star portal</button><button>🎧 Help</button><button>👛 Wallet history</button></div>
+<p id="info" role="status"></p>
+</section>
+<section id="room" hidden>
+<button id="back">Back</button>
+<h1 id="title"></h1>
+<p>Tap an empty seat to sit.</p>
+<div class="circle" id="circle"><div class="mid" id="mid">☕</div></div>
+<div class="row"><button id="mic" class="go" disabled>Turn mic on</button><button data-g="🌹">🌹</button><button data-g="👏">👏</button><button data-g="🎁">🎁</button></div>
+<div id="log" aria-live="polite"></div>
+<form class="row" id="chat"><input id="msg" placeholder="Write a message" aria-label="Message" required><button class="go">Send</button></form>
+</section>
+</main>
+<nav id="nav" hidden><button data-t="home" class="go">Live</button><button data-t="shorts">Shorts</button><button data-t="msgs">Messages</button><button data-t="me">Me</button></nav>
+<script>
+const $=id=>document.getElementById(id);
+const sets={live:['Coffee chat','Oromo music','Study together'],party:['Music party','Quiz game','Story time']};
+let rooms=sets.live,land='';
+let seats=[],mine=-1,mic=false;
+function list(){$('rooms').replaceChildren(...rooms.map(n=>{const b=document.createElement('button');b.className='room';b.append(Object.assign(document.createElement('small'),{textContent:'● Live'}),Object.assign(document.createElement('strong'),{textContent:n}));b.onclick=()=>open(n);return b}))}
+function open(n){$('nav').hidden=true;$('home').hidden=true;$('room').hidden=false;$('title').textContent=n;seats=['Caaltuu','','Gammachuu','','','Boonaa','',''];mine=-1;mic=false;$('log').textContent='';draw();say('Welcome!')}
+function draw(){const c=$('circle');c.querySelectorAll('.seat').forEach(e=>e.remove());seats.forEach((n,i)=>{const a=i*Math.PI/4-Math.PI/2,b=document.createElement('button');b.className='seat'+(i===mine&&mic?' talk':'');b.style.left=50+38*Math.cos(a)+'%';b.style.top=50+38*Math.sin(a)+'%';b.textContent=n||'+';b.setAttribute('aria-label',n||'Empty seat');b.onclick=()=>{if(seats[i])return;if(mine>-1)seats[mine]='';mine=i;seats[i]='Me';draw()};c.append(b)});$('mic').disabled=mine<0;$('mic').textContent=mic?'Turn mic off':'Turn mic on'}
+function say(t){const d=document.createElement('div');d.textContent=t;$('log').append(d);$('log').scrollTop=1e6}
+$('mic').onclick=()=>{mic=!mic;draw()};
+$('back').onclick=()=>{$('nav').hidden=false;$('room').hidden=true;$('home').hidden=false};
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{$('mid').textContent=b.dataset.g;say('You sent a '+b.dataset.g+' gift');setTimeout(()=>$('mid').textContent='☕',1500)});
+$('chat').onsubmit=e=>{e.preventDefault();say('Me: '+$('msg').value);$('msg').value=''};
+$('make').onsubmit=e=>{e.preventDefault();const n=$('rname').value.trim();if(n){rooms.push(n);$('rname').value='';list();open(n)}};
+list();
+let otp='';
+$('phoneForm').onsubmit=e=>{e.preventDefault();const n=$('phone').value.replace(/[\s-]/g,'');const codes={251:'🇪🇹 Ethiopia',252:'🇸🇴 Somalia',253:'🇩🇯 Djibouti',254:'🇰🇪 Kenya',249:'🇸🇩 Sudan',966:'🇸🇦 Saudi Arabia',971:'🇦🇪 UAE',91:'🇮🇳 India',1:'🇺🇸 USA / Canada'};
+const et=/^0[79]\d{8}$/.test(n),k=Object.keys(codes).find(c=>n.startsWith('+'+c));
+if(!et&&!(/^\+\d{8,15}$/.test(n)&&(k!=='251'||/^\+251[79]\d{8}$/.test(n)))){$('note').textContent='Enter a valid number, e.g. 0912345678 or +254712345678.';return}
+land=et?codes[251]:codes[k]||'🌍 Other country';otp=String(Math.floor(1000+Math.random()*9000));$('codeForm').hidden=false;$('note').textContent='Demo: no SMS is sent. Your code is '+otp+'.'};
+$('codeForm').onsubmit=e=>{e.preventDefault();if($('code').value.trim()!==otp){$('note').textContent='Wrong code. Try again.';return}$('login').hidden=true;$('home').hidden=false;$('land').textContent=$('pland').textContent=land;$('nav').hidden=false};
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-t]').forEach(x=>{x.className=x===b?'go':'';$(x.dataset.t).hidden=x!==b})});
+document.querySelectorAll('#me button').forEach(b=>b.onclick=()=>{$('info').textContent=(b.querySelector('span')||b).textContent+': demo only, coming later.'});
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=b.dataset.c;document.querySelectorAll('[data-c]').forEach(x=>x.className=x===b?'go':'');$('calls').hidden=c!=='call';$('rooms').hidden=$('make').hidden=c==='call';if(sets[c]){rooms=sets[c];list()}});
+$('call').onclick=()=>{$('call').textContent='Calling… (demo)'};
+let liked=false;$('like').onclick=()=>{liked=!liked;$('like').textContent=liked?'❤️ 1':'🤍 0'};
+</script>
+</body>
+</html>
